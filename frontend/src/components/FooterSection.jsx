@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight } from './Icons';
+import { ArrowUpRight, SocialGlyph } from './Icons';
 
 export function FooterSection({ profile, services, onNavigate }) {
   const footerRef = useRef(null);
@@ -124,19 +124,30 @@ export function FooterSection({ profile, services, onNavigate }) {
           <div className="footer-col">
             <h3>Connect</h3>
             <ul className="footer-links">
-              <li>
-                <a className="wipe-link" href={profile.githubUrl} target="_blank" rel="noreferrer">
-                  GitHub (@omkxrrr)
-                </a>
-              </li>
-              <li>
-                <a className="wipe-link" href={profile.linkedinUrl} target="_blank" rel="noreferrer">
-                  LinkedIn
-                </a>
-              </li>
+              {(profile.socials || []).map((soc) => (
+                <li key={soc.id}>
+                  <a
+                    className="wipe-link footer-social-link"
+                    href={soc.url}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <SocialGlyph id={soc.id} size={15} />
+                    <span>
+                      {soc.id === 'medeology'
+                        ? 'Medeology (@medeology_)'
+                        : soc.id === 'instagram-personal'
+                        ? 'Instagram (@omkar.mede)'
+                        : soc.id === 'linkedin'
+                        ? 'LinkedIn'
+                        : 'GitHub (@omkxrrr)'}
+                    </span>
+                  </a>
+                </li>
+              ))}
               <li>
                 <a className="wipe-link" href={profile.whatsappUrl} target="_blank" rel="noreferrer">
-                  WhatsApp
+                  WhatsApp ({profile.phone})
                 </a>
               </li>
             </ul>

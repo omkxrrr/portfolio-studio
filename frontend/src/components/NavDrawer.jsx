@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { SocialGlyph } from './Icons';
 
 export function NavDrawer({ open, onClose, onNavigate, profile }) {
   const dialogRef = useRef(null);
@@ -86,6 +87,22 @@ export function NavDrawer({ open, onClose, onNavigate, profile }) {
           <a href={`mailto:${profile.email}`} className="wipe-link" style={{ color: 'var(--accent-soft)', fontSize: '0.95rem' }}>
             {profile.email}
           </a>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', marginTop: '0.9rem' }}>
+            {(profile.socials || []).map((soc) => (
+              <a
+                key={soc.id}
+                href={soc.url}
+                target="_blank"
+                rel="noreferrer"
+                className="drawer-social-pill"
+                aria-label={`${soc.platform}: ${soc.title}`}
+                title={`${soc.platform} (${soc.title})`}
+              >
+                <SocialGlyph id={soc.id} size={15} />
+                <span>{soc.id === 'linkedin' ? 'LinkedIn' : soc.title}</span>
+              </a>
+            ))}
+          </div>
         </div>
       </nav>
     </dialog>

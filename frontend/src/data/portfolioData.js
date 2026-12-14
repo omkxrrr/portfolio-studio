@@ -14,8 +14,60 @@ export const PORTFOLIO_DATA = {
     email: 'omkarmedhe50@gmail.com',
     phone: '+91 9168505043',
     whatsappUrl: 'https://wa.me/919168505043',
-    linkedinUrl: 'https://www.linkedin.com/in/omkar-mede-18961b258',
+    linkedinUrl: 'https://www.linkedin.com/in/omkar-mede-18961b258/',
     githubUrl: 'https://github.com/omkxrrr',
+    instagramContentUrl: 'https://www.instagram.com/medeology_/',
+    instagramPersonalUrl: 'https://www.instagram.com/omkar.mede/',
+    socials: [
+      {
+        id: 'medeology',
+        platform: 'Instagram · Content Studio',
+        title: '@medeology_',
+        badge: 'Content Creation',
+        description:
+          'Reels, short-form brand edits, product shoots, creative storytelling, and behind-the-scenes studio production.',
+        url: 'https://www.instagram.com/medeology_/',
+        cta: 'Watch reels',
+        accent: '#FF4814',
+        featured: true,
+      },
+      {
+        id: 'instagram-personal',
+        platform: 'Instagram · Personal',
+        title: '@omkar.mede',
+        badge: 'Personal',
+        description:
+          'Life in Pune, hackathon moments, tech builds, fitness & daily creator journey.',
+        url: 'https://www.instagram.com/omkar.mede/',
+        cta: 'Follow personal',
+        accent: '#E1306C',
+        featured: false,
+      },
+      {
+        id: 'linkedin',
+        platform: 'LinkedIn',
+        title: 'Omkar Mede',
+        badge: 'Career & Network',
+        description:
+          'Software Developer updates, Spiritech Global engineering, Java & Spring Boot insights, and freelance milestones.',
+        url: 'https://www.linkedin.com/in/omkar-mede-18961b258/',
+        cta: 'Connect',
+        accent: '#0A66C2',
+        featured: false,
+      },
+      {
+        id: 'github',
+        platform: 'GitHub',
+        title: '@omkxrrr',
+        badge: '17+ Repositories',
+        description:
+          'Open-source Java, Spring Boot, Next.js, TypeScript, and local AI builds — Impressions, Naturax, MarketMind & ATS.',
+        url: 'https://github.com/omkxrrr',
+        cta: 'Explore code',
+        accent: '#F6F4EF',
+        featured: false,
+      },
+    ],
     avatarUrl: '/images/omkar-portrait.jpg',
     resumes: [
       {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { PORTFOLIO_DATA } from './data/portfolioData';
-import { StudioPortraitIllustration, SwapArrowCircle } from './components/Icons';
+import { SocialGlyph, StudioPortraitIllustration, SwapArrowCircle } from './components/Icons';
 import { ProjectMockup } from './components/ProjectMockup';
 import { NavDrawer } from './components/NavDrawer';
 import { ContactSection } from './components/ContactSection';
@@ -9,6 +9,7 @@ import { Preloader } from './components/Preloader';
 import { CustomCursor } from './components/CustomCursor';
 import { WorksDeck } from './components/WorksDeck';
 import { ServicesSection } from './components/ServicesSection';
+import { SocialHubSection } from './components/SocialHubSection';
 import { FooterSection } from './components/FooterSection';
 
 export default function App() {
@@ -344,6 +345,23 @@ export default function App() {
                       <span className="hero-proof-badge">{profile.socialProofCount}</span>
                       <span>{profile.socialProofText}</span>
                     </div>
+
+                    <div className="hero-social-strip ah-stagger-5" aria-label="Social channels">
+                      {(profile.socials || []).map((soc) => (
+                        <a
+                          key={soc.id}
+                          href={soc.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="hero-social-chip"
+                          aria-label={`${soc.platform}: ${soc.title}`}
+                          title={`${soc.platform} (${soc.title})`}
+                        >
+                          <SocialGlyph id={soc.id} size={15} />
+                          <span>{soc.id === 'linkedin' ? 'LinkedIn' : soc.title}</span>
+                        </a>
+                      ))}
+                    </div>
                   </div>
                 </div>
 
@@ -643,7 +661,10 @@ export default function App() {
               </div>
             </section>
 
-            {/* 7. FAQ ACCORDION */}
+            {/* 7. SOCIAL & CONTENT HUB */}
+            <SocialHubSection socials={profile.socials} />
+
+            {/* 8. FAQ ACCORDION */}
             <section className="section-block reveal-on-scroll" aria-labelledby="faq-heading">
               <div className="section-header-row">
                 <div>
