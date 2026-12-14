@@ -18,6 +18,7 @@ export const PORTFOLIO_DATA = {
     githubUrl: 'https://github.com/omkxrrr',
     instagramContentUrl: 'https://www.instagram.com/medeology_/',
     instagramPersonalUrl: 'https://www.instagram.com/omkar.mede/',
+    youtubeUrl: 'https://www.youtube.com/@omkarmede',
     reelsDriveUrl: 'https://drive.google.com/drive/folders/1zD8P1f0CEGUfvUBo33tzkYB1DA8Bhfzg?usp=sharing',
     longVideos: [
       {
@@ -78,6 +79,18 @@ export const PORTFOLIO_DATA = {
         url: 'https://www.instagram.com/omkar.mede/',
         cta: 'Follow personal',
         accent: '#E1306C',
+        featured: false,
+      },
+      {
+        id: 'youtube',
+        platform: 'YouTube Channel',
+        title: '@omkarmede',
+        badge: 'Videos & Edits',
+        description:
+          'YouTube channel featuring video edits, creative experiments, tech walkthroughs, and visual storytelling.',
+        url: 'https://www.youtube.com/@omkarmede',
+        cta: 'Visit channel',
+        accent: '#FF0033',
         featured: false,
       },
       {

@@ -670,6 +670,7 @@ export default function App() {
               longVideos={profile.longVideos}
               reels={profile.reels}
               driveUrl={profile.reelsDriveUrl}
+              youtubeUrl={profile.youtubeUrl}
             />
 
             {/* 8. FAQ ACCORDION */}

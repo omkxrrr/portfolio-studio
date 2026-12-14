@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ReelCreatorIcon, SwapArrowCircle } from './Icons';
 
-export function ReelsShowcaseSection({ longVideos = [], reels = [], driveUrl }) {
+export function ReelsShowcaseSection({ longVideos = [], reels = [], driveUrl, youtubeUrl }) {
   const [showAll, setShowAll] = useState(false);
   const [activeMedia, setActiveMedia] = useState(null); // { type: 'youtube' | 'drive', index: number }
   const [failedThumbs, setFailedThumbs] = useState({});
@@ -61,6 +61,17 @@ export function ReelsShowcaseSection({ longVideos = [], reels = [], driveUrl }) 
             >
               <span>{showAll ? 'Show top 8 reels' : `View all ${reels.length} reels`}</span>
             </button>
+          )}
+          {youtubeUrl && (
+            <a
+              href={youtubeUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="pill-btn pill-btn--primary"
+            >
+              <span>YouTube @omkarmede</span>
+              <SwapArrowCircle variant="up-right" />
+            </a>
           )}
           <a
             href={driveUrl}

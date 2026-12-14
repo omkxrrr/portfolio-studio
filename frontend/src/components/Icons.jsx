@@ -56,6 +56,15 @@ export function LinkedInIcon({ size = 20 }) {
   );
 }
 
+export function YouTubeIcon({ size = 20 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="2.5" y="5" width="19" height="14" rx="4.5" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M10.2 9.2L15.6 12L10.2 14.8V9.2Z" fill="currentColor" />
+    </svg>
+  );
+}
+
 export function GitHubIcon({ size = 20 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -72,6 +81,7 @@ export function GitHubIcon({ size = 20 }) {
 export function SocialGlyph({ id, size = 20 }) {
   if (id === 'medeology') return <ReelCreatorIcon size={size} />;
   if (id === 'instagram-personal') return <InstagramIcon size={size} />;
+  if (id === 'youtube') return <YouTubeIcon size={size} />;
   if (id === 'linkedin') return <LinkedInIcon size={size} />;
   return <GitHubIcon size={size} />;
 }

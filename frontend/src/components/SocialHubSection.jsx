@@ -19,7 +19,7 @@ export function SocialHubSection({ socials = [] }) {
           </h2>
         </div>
         <span className="mono-label" style={{ color: 'var(--accent)' }}>
-          @medeology_ · @omkar.mede · @omkxrrr
+          @medeology_ · @omkar.mede · @omkarmede · @omkxrrr
         </span>
       </div>
 

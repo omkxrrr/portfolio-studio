@@ -1914,11 +1914,15 @@ textarea {
   transform: translateY(-2px);
 }
 
-/* Social & Content Studio Bento Grid */
+/* Social & Content Studio Bento Grid (5 cards -> balanced 3x2 bento with featured span-2) */
 .social-bento-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem;
+}
+
+.social-card--featured {
+  grid-column: span 2;
 }
 
 .social-card {
@@ -2387,6 +2391,10 @@ textarea {
   .reels-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .social-card--featured {
+    grid-column: span 2;
+  }
 }
 
 /* Responsive */
@@ -2435,6 +2443,10 @@ textarea {
   .social-bento-grid,
   .reels-grid {
     grid-template-columns: 1fr;
+  }
+
+  .social-card--featured {
+    grid-column: span 1;
   }
 
   .hero-visual-panel {

@@ -138,6 +138,8 @@ export function FooterSection({ profile, services, onNavigate }) {
                         ? 'Medeology (@medeology_)'
                         : soc.id === 'instagram-personal'
                         ? 'Instagram (@omkar.mede)'
+                        : soc.id === 'youtube'
+                        ? 'YouTube (@omkarmede)'
                         : soc.id === 'linkedin'
                         ? 'LinkedIn'
                         : 'GitHub (@omkxrrr)'}
