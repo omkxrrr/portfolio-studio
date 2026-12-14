@@ -19,6 +19,24 @@ export const PORTFOLIO_DATA = {
     instagramContentUrl: 'https://www.instagram.com/medeology_/',
     instagramPersonalUrl: 'https://www.instagram.com/omkar.mede/',
     reelsDriveUrl: 'https://drive.google.com/drive/folders/1zD8P1f0CEGUfvUBo33tzkYB1DA8Bhfzg?usp=sharing',
+    longVideos: [
+      {
+        id: 'Zpir_69FkGU',
+        title: '90% Traders Fall into the EMA Trap | Moving Average Strategy (Intraday + BTST)',
+        channel: 'Trading Direction',
+        format: 'Long-Form YouTube Edit',
+        thumbnail: 'https://i.ytimg.com/vi/Zpir_69FkGU/hqdefault.jpg',
+        url: 'https://youtu.be/Zpir_69FkGU',
+      },
+      {
+        id: 'k33sk9uEMjk',
+        title: 'Best Broker in India 2026? Lemonn vs Zerodha vs Groww | Free Demat Account',
+        channel: 'Trading Direction',
+        format: 'Long-Form YouTube Edit',
+        thumbnail: 'https://i.ytimg.com/vi/k33sk9uEMjk/hqdefault.jpg',
+        url: 'https://youtu.be/k33sk9uEMjk',
+      },
+    ],
     reels: [
       { id: '1HIfQXFniwzmc9BmZcfQCzGndtTqOwlpR', label: 'Reel 01', filename: '0602-copy(1).mp4', date: '3 Jun', size: '441.5 MB' },
       { id: '1Cm62m20hZ-FQvdqGbw4CFDuj4ilAiX4z', label: 'Reel 02', filename: '0612 (1)(1).mp4', date: '12 Jun', size: '182.1 MB' },

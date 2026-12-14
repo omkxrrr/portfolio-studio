@@ -665,8 +665,12 @@ export default function App() {
             {/* 7. SOCIAL & CONTENT HUB */}
             <SocialHubSection socials={profile.socials} />
 
-            {/* 8. SHOT & EDITED REELS SHOWCASE (16 REELS FROM DRIVE) */}
-            <ReelsShowcaseSection reels={profile.reels} driveUrl={profile.reelsDriveUrl} />
+            {/* 8. SHOT & EDITED REELS + LONG VIDEOS SHOWCASE */}
+            <ReelsShowcaseSection
+              longVideos={profile.longVideos}
+              reels={profile.reels}
+              driveUrl={profile.reelsDriveUrl}
+            />
 
             {/* 8. FAQ ACCORDION */}
             <section className="section-block reveal-on-scroll" aria-labelledby="faq-heading">

@@ -1,46 +1,54 @@
 import { useEffect, useRef, useState } from 'react';
 import { ReelCreatorIcon, SwapArrowCircle } from './Icons';
 
-export function ReelsShowcaseSection({ reels = [], driveUrl }) {
+export function ReelsShowcaseSection({ longVideos = [], reels = [], driveUrl }) {
   const [showAll, setShowAll] = useState(false);
-  const [activeIdx, setActiveIdx] = useState(null);
+  const [activeMedia, setActiveMedia] = useState(null); // { type: 'youtube' | 'drive', index: number }
   const [failedThumbs, setFailedThumbs] = useState({});
   const dialogRef = useRef(null);
 
   const visibleReels = showAll ? reels : reels.slice(0, 8);
-  const activeReel = activeIdx !== null ? reels[activeIdx] : null;
+  const activeItem =
+    activeMedia?.type === 'youtube'
+      ? longVideos[activeMedia.index]
+      : activeMedia?.type === 'drive'
+      ? reels[activeMedia.index]
+      : null;
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
 
-    if (activeReel && !dialog.open) {
+    if (activeItem && !dialog.open) {
       dialog.showModal();
-    } else if (!activeReel && dialog.open) {
+    } else if (!activeItem && dialog.open) {
       dialog.close();
     }
-  }, [activeReel]);
+  }, [activeItem]);
 
-  function openReel(idx) {
-    setActiveIdx(idx);
+  function closeModal() {
+    setActiveMedia(null);
   }
 
-  function closeReel() {
-    setActiveIdx(null);
-  }
-
-  function stepReel(delta) {
-    if (activeIdx === null || !reels.length) return;
-    setActiveIdx((activeIdx + delta + reels.length) % reels.length);
+  function stepModal(delta) {
+    if (!activeMedia) return;
+    const list = activeMedia.type === 'youtube' ? longVideos : reels;
+    if (!list.length) return;
+    setActiveMedia({
+      type: activeMedia.type,
+      index: (activeMedia.index + delta + list.length) % list.length,
+    });
   }
 
   return (
     <section id="reels-section" className="section-block reveal-on-scroll" aria-labelledby="reels-heading">
       <div className="section-header-row">
         <div>
-          <span className="mono-label">Reel Shoot &amp; Editing · {reels.length} Productions</span>
+          <span className="mono-label">
+            Video Editing &amp; Production · {longVideos.length} Long-Form + {reels.length} Reels
+          </span>
           <h2 id="reels-heading" className="section-title">
-            Shot &amp; edited reels
+            Edited videos &amp; short reels
           </h2>
         </div>
 
@@ -66,6 +74,53 @@ export function ReelsShowcaseSection({ reels = [], driveUrl }) {
         </div>
       </div>
 
+      {/* 16:9 Long-Form YouTube Edits */}
+      {longVideos.length > 0 && (
+        <div style={{ marginBottom: '2.25rem' }}>
+          <div className="mono-label" style={{ marginBottom: '0.85rem', color: 'var(--accent)' }}>
+            Long-Form YouTube Edits ({longVideos.length})
+          </div>
+          <div className="long-videos-grid">
+            {longVideos.map((video, idx) => (
+              <button
+                key={video.id}
+                type="button"
+                className="long-video-card"
+                onClick={() => setActiveMedia({ type: 'youtube', index: idx })}
+                aria-label={`Watch YouTube edit: ${video.title}`}
+              >
+                <div className="long-video-thumb-wrap">
+                  <img
+                    src={video.thumbnail}
+                    alt={video.title}
+                    className="long-video-thumb"
+                    loading="lazy"
+                  />
+                  <div className="reel-scrim" aria-hidden="true" />
+                  <div className="reel-top-row" style={{ position: 'relative', zIndex: 2 }}>
+                    <span className="reel-badge">{video.channel}</span>
+                    <span className="reel-meta-chip">YouTube · Long Edit</span>
+                  </div>
+                  <div className="reel-play-btn" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M8 5.5v13l11-6.5-11-6.5z" />
+                    </svg>
+                  </div>
+                </div>
+                <div className="long-video-meta">
+                  <h3 className="long-video-title">{video.title}</h3>
+                  <span className="mono-label">{video.format} · Click to watch</span>
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* 9:16 Short Reels Grid (from Google Drive) */}
+      <div className="mono-label" style={{ marginBottom: '0.85rem' }}>
+        Short-Form Reels · Shoot &amp; Edit ({reels.length})
+      </div>
       <div className="reels-grid">
         {visibleReels.map((reel, idx) => {
           const thumbFailed = Boolean(failedThumbs[reel.id]);
@@ -76,7 +131,7 @@ export function ReelsShowcaseSection({ reels = [], driveUrl }) {
               key={reel.id}
               type="button"
               className="reel-card"
-              onClick={() => openReel(idx)}
+              onClick={() => setActiveMedia({ type: 'drive', index: idx })}
               aria-label={`Play ${reel.label} (${reel.filename})`}
             >
               {!thumbFailed ? (
@@ -123,28 +178,30 @@ export function ReelsShowcaseSection({ reels = [], driveUrl }) {
         })}
       </div>
 
-      {/* Inline 9:16 Google Drive Reel Theater Modal */}
+      {/* Inline Theater Modal (supports both YouTube 16:9 and Google Drive 9:16) */}
       <dialog
         ref={dialogRef}
         className="reel-dialog"
         aria-labelledby="reel-modal-title"
         onCancel={(e) => {
           e.preventDefault();
-          closeReel();
+          closeModal();
         }}
         onClick={(e) => {
-          if (e.target === dialogRef.current) closeReel();
+          if (e.target === dialogRef.current) closeModal();
         }}
       >
-        {activeReel && (
+        {activeItem && (
           <div className="reel-modal-card">
             <div className="reel-modal-header">
               <div>
                 <span className="mono-label" style={{ color: 'var(--accent-soft)' }}>
-                  {activeReel.label} · {activeReel.date} · {activeReel.size}
+                  {activeMedia.type === 'youtube'
+                    ? `${activeItem.channel} · ${activeItem.format}`
+                    : `${activeItem.label} · ${activeItem.date} · ${activeItem.size}`}
                 </span>
                 <h3 id="reel-modal-title" style={{ margin: '0.2rem 0 0', fontFamily: 'var(--font-display)' }}>
-                  {activeReel.filename}
+                  {activeMedia.type === 'youtube' ? activeItem.title : activeItem.filename}
                 </h3>
               </div>
 
@@ -152,33 +209,37 @@ export function ReelsShowcaseSection({ reels = [], driveUrl }) {
                 <button
                   type="button"
                   className="pill-btn pill-btn--ghost-light"
-                  onClick={() => stepReel(-1)}
-                  aria-label="Previous reel"
+                  onClick={() => stepModal(-1)}
+                  aria-label="Previous video"
                 >
                   ← Prev
                 </button>
                 <button
                   type="button"
                   className="pill-btn pill-btn--ghost-light"
-                  onClick={() => stepReel(1)}
-                  aria-label="Next reel"
+                  onClick={() => stepModal(1)}
+                  aria-label="Next video"
                 >
                   Next →
                 </button>
                 <a
-                  href={`https://drive.google.com/file/d/${activeReel.id}/view`}
+                  href={
+                    activeMedia.type === 'youtube'
+                      ? activeItem.url
+                      : `https://drive.google.com/file/d/${activeItem.id}/view`
+                  }
                   target="_blank"
                   rel="noreferrer"
                   className="pill-btn pill-btn--primary"
                 >
-                  <span>Drive</span>
+                  <span>{activeMedia.type === 'youtube' ? 'YouTube' : 'Drive'}</span>
                   <SwapArrowCircle variant="up-right" />
                 </a>
                 <button
                   type="button"
                   className="pill-btn pill-btn--outline"
                   style={{ color: '#ffffff', borderColor: 'rgba(255,255,255,0.35)' }}
-                  onClick={closeReel}
+                  onClick={closeModal}
                   autoFocus
                 >
                   Close
@@ -186,12 +247,24 @@ export function ReelsShowcaseSection({ reels = [], driveUrl }) {
               </div>
             </div>
 
-            <div className="reel-iframe-shell">
+            <div
+              className={`reel-iframe-shell ${
+                activeMedia.type === 'youtube' ? 'reel-iframe-shell--wide' : ''
+              }`}
+            >
               <iframe
-                key={activeReel.id}
-                src={`https://drive.google.com/file/d/${activeReel.id}/preview`}
-                title={`${activeReel.label} video player`}
-                allow="autoplay; fullscreen"
+                key={`${activeMedia.type}-${activeItem.id}`}
+                src={
+                  activeMedia.type === 'youtube'
+                    ? `https://www.youtube.com/embed/${activeItem.id}?autoplay=1`
+                    : `https://drive.google.com/file/d/${activeItem.id}/preview`
+                }
+                title={
+                  activeMedia.type === 'youtube'
+                    ? `${activeItem.title} YouTube player`
+                    : `${activeItem.label} video player`
+                }
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
                 allowFullScreen
               />
             </div>
