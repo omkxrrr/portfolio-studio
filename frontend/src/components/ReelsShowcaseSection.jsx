@@ -4,8 +4,22 @@ import { ReelCreatorIcon, SwapArrowCircle } from './Icons';
 export function ReelsShowcaseSection({ longVideos = [], reels = [], driveUrl, youtubeUrl }) {
   const [showAll, setShowAll] = useState(false);
   const [activeMedia, setActiveMedia] = useState(null); // { type: 'youtube' | 'reel', index: number }
-  const [failedThumbs, setFailedThumbs] = useState({});
+  const [thumbStage, setThumbStage] = useState({}); // 0/undefined = primary, 1 = fallback, 2 = failed
   const dialogRef = useRef(null);
+
+  function resolveThumb(item) {
+    const stage = thumbStage[item.id] || 0;
+    if (stage === 1 && item.fallbackThumbnail) return item.fallbackThumbnail;
+    return item.thumbnail || `https://drive.google.com/thumbnail?id=${item.id}&sz=w1000`;
+  }
+
+  function handleThumbError(item) {
+    setThumbStage((prev) => {
+      const current = prev[item.id] || 0;
+      const next = current === 0 && item.fallbackThumbnail ? 1 : 2;
+      return { ...prev, [item.id]: next };
+    });
+  }
 
   const visibleReels = showAll ? reels : reels.slice(0, 8);
   const activeItem =
@@ -105,13 +119,21 @@ export function ReelsShowcaseSection({ longVideos = [], reels = [], driveUrl, yo
                 aria-label={`Watch YouTube edit: ${video.title}`}
               >
                 <div className="long-video-thumb-wrap">
-                  <img
-                    src={video.thumbnail}
-                    alt={video.title}
-                    className="long-video-thumb"
-                    loading="lazy"
-                  />
-                  <div className="reel-scrim" aria-hidden="true" />
+                  {(thumbStage[video.id] || 0) < 2 ? (
+                    <img
+                      src={resolveThumb(video)}
+                      alt={video.title}
+                      className="long-video-thumb"
+                      loading="lazy"
+                      referrerPolicy="no-referrer"
+                      onError={() => handleThumbError(video)}
+                    />
+                  ) : (
+                    <div className="reel-thumb-fallback" aria-hidden="true">
+                      <ReelCreatorIcon size={34} />
+                    </div>
+                  )}
+                  <div className="reel-scrim reel-scrim--top-only" aria-hidden="true" />
                   <div className="reel-top-row" style={{ position: 'relative', zIndex: 2 }}>
                     <span className="reel-badge">{video.channel}</span>
                     <span className="reel-meta-chip">YouTube · Long Edit</span>
@@ -138,9 +160,8 @@ export function ReelsShowcaseSection({ longVideos = [], reels = [], driveUrl, yo
       </div>
       <div className="reels-grid">
         {visibleReels.map((reel, idx) => {
-          const thumbFailed = Boolean(failedThumbs[reel.id]);
-          const thumbSrc =
-            reel.thumbnail || `https://drive.google.com/thumbnail?id=${reel.id}&sz=w600`;
+          const thumbFailed = (thumbStage[reel.id] || 0) >= 2;
+          const thumbSrc = resolveThumb(reel);
 
           return (
             <button
@@ -157,12 +178,7 @@ export function ReelsShowcaseSection({ longVideos = [], reels = [], driveUrl, yo
                   className="reel-thumb-img"
                   loading="lazy"
                   referrerPolicy="no-referrer"
-                  onError={() =>
-                    setFailedThumbs((prev) => ({
-                      ...prev,
-                      [reel.id]: true,
-                    }))
-                  }
+                  onError={() => handleThumbError(reel)}
                 />
               ) : (
                 <div className="reel-thumb-fallback" aria-hidden="true">
