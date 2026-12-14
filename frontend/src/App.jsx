@@ -24,7 +24,6 @@ export default function App() {
   const [lookOffset, setLookOffset] = useState({ x: 0, y: 0 });
   const [latticeOffset, setLatticeOffset] = useState({ x: 0, y: 0 });
   const [statementVisible, setStatementVisible] = useState(false);
-  const [closingGrin, setClosingGrin] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
 
   const statementRef = useRef(null);
@@ -304,16 +303,18 @@ export default function App() {
               <div className="hero-frame">
                 <div className="hero-visual-panel">
                   <div className="ah-glow" aria-hidden="true" />
+                  <div className="hero-sheen" aria-hidden="true" />
 
                   <div className="ah-name" aria-hidden="true">
                     {heroLetters.map((char, idx) => (
                       <span key={`${char}-${idx}`} className="ah-clip">
-                        <span style={{ transitionDelay: `${idx * 50}ms` }}>{char}</span>
+                        <span style={{ transitionDelay: `${idx * 45}ms` }}>{char}</span>
                       </span>
                     ))}
                   </div>
 
                   <div className="hero-portrait-box ah-cut">
+                    <div className="hero-orbit-ring" aria-hidden="true" />
                     <StudioPortraitIllustration lookOffset={lookOffset} />
                   </div>
 
@@ -348,13 +349,14 @@ export default function App() {
                     </div>
 
                     <div className="hero-social-strip ah-stagger-5" aria-label="Social channels">
-                      {(profile.socials || []).map((soc) => (
+                      {(profile.socials || []).map((soc, idx) => (
                         <a
                           key={soc.id}
                           href={soc.url}
                           target="_blank"
                           rel="noreferrer"
                           className="hero-social-chip"
+                          style={{ '--sibling-index': idx + 1 }}
                           aria-label={`${soc.platform}: ${soc.title}`}
                           title={`${soc.platform} (${soc.title})`}
                         >
@@ -404,12 +406,18 @@ export default function App() {
                   </nav>
 
                   <div className="ah-stagger-3">
-                    <h1 className="hero-pitch-title">{profile.heroHeadline}</h1>
+                    <h1 className="hero-pitch-title">
+                      {profile.heroHeadline.split(' ').map((word, idx) => (
+                        <span key={`${word}-${idx}`} className="hero-word-clip">
+                          <span style={{ '--sibling-index': idx + 1 }}>{word}&nbsp;</span>
+                        </span>
+                      ))}
+                    </h1>
                     <p className="hero-pitch-desc">{profile.heroIntro}</p>
 
                     <ul className="highlight-list">
-                      {profile.highlights.map((item) => (
-                        <li key={item}>
+                      {profile.highlights.map((item, idx) => (
+                        <li key={item} style={{ '--sibling-index': idx + 1 }}>
                           <span className="highlight-dot" aria-hidden="true" />
                           <span>{item}</span>
                         </li>
@@ -698,7 +706,7 @@ export default function App() {
               </div>
             </section>
 
-            {/* 8. BOTTOM CTA + INTERACTIVE GRIN PORTRAIT SHOWCASE */}
+            {/* 8. BOTTOM CTA */}
             <section className="section-block reveal-on-scroll" style={{ paddingBottom: '1rem' }}>
               <div className="cta-banner">
                 <div className="cta-zigzag" aria-hidden="true" />
@@ -709,8 +717,6 @@ export default function App() {
                   <button
                     type="button"
                     className="pill-btn pill-btn--primary"
-                    onMouseEnter={() => setClosingGrin(true)}
-                    onMouseLeave={() => setClosingGrin(false)}
                     onClick={() =>
                       document.getElementById('contact-section')?.scrollIntoView({ behavior: 'smooth' })
                     }
@@ -728,8 +734,6 @@ export default function App() {
                   <a
                     href={`mailto:${profile.email}`}
                     className="wipe-link"
-                    onMouseEnter={() => setClosingGrin(true)}
-                    onMouseLeave={() => setClosingGrin(false)}
                     style={{ fontSize: '1.1rem', fontWeight: 700 }}
                   >
                     {profile.email}
@@ -738,14 +742,6 @@ export default function App() {
                     {profile.phone} · {profile.location}
                   </span>
                 </div>
-              </div>
-
-              <div
-                className="bottom-portrait-showcase"
-                onMouseEnter={() => setClosingGrin(true)}
-                onMouseLeave={() => setClosingGrin(false)}
-              >
-                <StudioPortraitIllustration isGrin={closingGrin} />
               </div>
             </section>
 
