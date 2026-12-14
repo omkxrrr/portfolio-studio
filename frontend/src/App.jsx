@@ -9,6 +9,7 @@ import { Preloader } from './components/Preloader';
 import { CustomCursor } from './components/CustomCursor';
 import { WorksDeck } from './components/WorksDeck';
 import { ServicesSection } from './components/ServicesSection';
+import { ReelsShowcaseSection } from './components/ReelsShowcaseSection';
 import { SocialHubSection } from './components/SocialHubSection';
 import { FooterSection } from './components/FooterSection';
 
@@ -663,6 +664,9 @@ export default function App() {
 
             {/* 7. SOCIAL & CONTENT HUB */}
             <SocialHubSection socials={profile.socials} />
+
+            {/* 8. SHOT & EDITED REELS SHOWCASE (16 REELS FROM DRIVE) */}
+            <ReelsShowcaseSection reels={profile.reels} driveUrl={profile.reelsDriveUrl} />
 
             {/* 8. FAQ ACCORDION */}
             <section className="section-block reveal-on-scroll" aria-labelledby="faq-heading">
