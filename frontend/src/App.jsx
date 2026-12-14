@@ -673,16 +673,16 @@ export default function App() {
               </div>
             </section>
 
-            {/* 7. SOCIAL & CONTENT HUB */}
-            <SocialHubSection socials={profile.socials} />
-
-            {/* 8. SHOT & EDITED REELS + LONG VIDEOS SHOWCASE */}
+            {/* 7. SHOT & EDITED REELS + LONG VIDEOS SHOWCASE */}
             <ReelsShowcaseSection
               longVideos={profile.longVideos}
               reels={profile.reels}
               driveUrl={profile.reelsDriveUrl}
               youtubeUrl={profile.youtubeUrl}
             />
+
+            {/* 8. SOCIAL & CONTENT HUB */}
+            <SocialHubSection socials={profile.socials} />
 
             {/* 8. FAQ ACCORDION */}
             <section className="section-block reveal-on-scroll" aria-labelledby="faq-heading">
