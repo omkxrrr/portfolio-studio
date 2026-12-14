@@ -1,0 +1,5 @@
+# Copy this file to backend/smtp.properties and add your 16-character Google App Password
+# Generate at: https://myaccount.google.com/apppasswords
+smtp.user=omkarmedhe50@gmail.com
+smtp.pass=YOUR_16_CHAR_APP_PASSWORD
+notify.to=omkarmedhe50@gmail.com
