@@ -22,6 +22,7 @@ export function ResumeModal({ open, onClose, profile }) {
   return (
     <dialog
       ref={dialogRef}
+      className={`resume-dialog ${selectedResume ? 'is-viewer' : ''}`}
       aria-labelledby="resume-modal-title"
       onCancel={(e) => {
         e.preventDefault();
@@ -30,40 +31,18 @@ export function ResumeModal({ open, onClose, profile }) {
       onClick={(e) => {
         if (e.target === dialogRef.current) onClose();
       }}
-      style={{
-        width: selectedResume ? 'min(960px, 95vw)' : 'min(720px, 94vw)',
-        maxHeight: '92vh',
-        overflowY: 'auto',
-        borderRadius: '24px',
-        border: '1px solid rgba(17,17,17,0.14)',
-        padding: '2rem',
-        background: '#ffffff',
-        color: '#111111',
-      }}
     >
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: '1rem',
-          flexWrap: 'wrap',
-          marginBottom: '1.5rem',
-        }}
-      >
+      <div className="resume-dialog-header">
         <div>
           <span className="mono-label">
             {selectedResume ? selectedResume.badge : 'Choose Resume Track'}
           </span>
-          <h2
-            id="resume-modal-title"
-            style={{ fontFamily: 'var(--font-display)', margin: '0.25rem 0 0', fontSize: '1.75rem' }}
-          >
+          <h2 id="resume-modal-title" className="resume-dialog-title">
             {selectedResume ? `${profile.fullName} — ${selectedResume.title}` : `${profile.fullName} · Résumés`}
           </h2>
         </div>
 
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+        <div className="resume-dialog-actions">
           {selectedResume && (
             <>
               <button
@@ -92,22 +71,19 @@ export function ResumeModal({ open, onClose, profile }) {
               </a>
             </>
           )}
-          <button type="button" className="pill-btn pill-btn--outline" onClick={onClose} autoFocus>
+          <button
+            type="button"
+            className="pill-btn pill-btn--outline resume-close-btn"
+            onClick={onClose}
+            autoFocus
+          >
             Close
           </button>
         </div>
       </div>
 
       {!selectedResume ? (
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-            gap: '1rem',
-            borderTop: '1px solid var(--border-subtle)',
-            paddingTop: '1.5rem',
-          }}
-        >
+        <div className="resume-card-grid">
           {resumes.map((cv, idx) => (
             <div
               key={cv.id}

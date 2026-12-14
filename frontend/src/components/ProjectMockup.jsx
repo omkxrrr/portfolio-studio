@@ -20,8 +20,8 @@ export function ProjectMockup({ project }) {
               <span />
               <span />
             </div>
-            <span>{project.slug}.studio</span>
-            <span style={{ color: accent }}>{project.platform}</span>
+            <span className="mockup-domain">{project.slug}.studio</span>
+            <span className="mockup-platform" style={{ color: accent }}>{project.platform}</span>
           </div>
         </div>
       </div>

@@ -145,10 +145,10 @@ export function ContactSection({ profile }) {
               <span className="status-dot ah-ping" aria-hidden="true" />
               {profile.availability} · {profile.location}
             </div>
-            <a href={`mailto:${profile.email}`} className="wipe-link" style={{ fontWeight: 700, fontSize: '1.08rem', width: 'fit-content' }}>
+            <a href={`mailto:${profile.email}`} className="wipe-link contact-info-link" style={{ fontWeight: 700, fontSize: '1.08rem', width: 'fit-content' }}>
               {profile.email}
             </a>
-            <a href={profile.whatsappUrl} target="_blank" rel="noreferrer" className="wipe-link" style={{ fontWeight: 600, fontSize: '1rem', width: 'fit-content', color: 'var(--accent)' }}>
+            <a href={profile.whatsappUrl} target="_blank" rel="noreferrer" className="wipe-link contact-info-link" style={{ fontWeight: 600, fontSize: '1rem', width: 'fit-content', color: 'var(--accent)' }}>
               WhatsApp / Call: {profile.phone}
             </a>
             <span style={{ color: 'var(--ink-secondary)', fontSize: '0.86rem' }}>

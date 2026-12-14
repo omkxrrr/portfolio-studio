@@ -6,18 +6,28 @@ export function CustomCursor() {
   const [enabled, setEnabled] = useState(false);
 
   useEffect(() => {
-    const fine = window.matchMedia('(pointer: fine)').matches;
-    const motionOk = window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
-    if (!fine || !motionOk) return;
+    const canHover = () =>
+      window.matchMedia('(pointer: fine) and (hover: hover)').matches && window.innerWidth > 960;
 
-    setEnabled(true);
+    if (!canHover()) return;
+
     let targetX = -100;
     let targetY = -100;
     let currentX = -100;
     let currentY = -100;
     let rafId = 0;
 
+    function onResize() {
+      if (!canHover()) {
+        setEnabled(false);
+      }
+    }
+
     function onPointerMove(e) {
+      if (e.pointerType && e.pointerType !== 'mouse') return;
+      if (!canHover()) return;
+
+      setEnabled(true);
       targetX = e.clientX;
       targetY = e.clientY;
 
@@ -40,11 +50,16 @@ export function CustomCursor() {
       rafId = requestAnimationFrame(tick);
     }
 
+    const motionOk = window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+    if (!motionOk) return;
+
     window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
     rafId = requestAnimationFrame(tick);
 
     return () => {
       window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('resize', onResize);
       cancelAnimationFrame(rafId);
     };
   }, []);

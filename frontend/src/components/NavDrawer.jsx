@@ -51,7 +51,7 @@ export function NavDrawer({ open, onClose, onNavigate, profile }) {
             <span className="brand-mark">{profile.brandFull}</span>
             <button
               type="button"
-              className="pill-btn pill-btn--ghost-light"
+              className="pill-btn pill-btn--ghost-light drawer-close-btn"
               onClick={onClose}
               aria-label="Close navigation menu"
               autoFocus
@@ -84,7 +84,7 @@ export function NavDrawer({ open, onClose, onNavigate, profile }) {
             <span className="status-dot" aria-hidden="true" />
             {profile.availability}
           </div>
-          <a href={`mailto:${profile.email}`} className="wipe-link" style={{ color: 'var(--accent-soft)', fontSize: '0.95rem' }}>
+          <a href={`mailto:${profile.email}`} className="wipe-link drawer-email-link" style={{ color: 'var(--accent-soft)', fontSize: '0.95rem' }}>
             {profile.email}
           </a>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', marginTop: '0.9rem' }}>

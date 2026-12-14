@@ -122,8 +122,8 @@ export default function App() {
       <CustomCursor />
       <Preloader brandWordmark={profile.brandWordmark} onReveal={() => setHeroRevealed(true)} />
 
-      {/* Sticky Floating Header */}
-      <header className={`floating-header ${showFloatingHeader ? 'is-visible' : ''}`}>
+      {/* Sticky Floating Header (hidden when modals/drawer are open) */}
+      <header className={`floating-header ${showFloatingHeader && !drawerOpen && !resumeOpen ? 'is-visible' : ''}`}>
         <div className="container floating-header-inner">
           <button
             type="button"
@@ -429,7 +429,10 @@ export default function App() {
                     <div>
                       <div className="availability-pill">
                         <span className="status-dot ah-ping" aria-hidden="true" />
-                        {profile.location} · {profile.phone}
+                        <span>
+                          {profile.location} ·{' '}
+                          <span className="no-wrap">{profile.phone}</span>
+                        </span>
                       </div>
                       <div style={{ fontWeight: 700, marginTop: '0.25rem' }}>
                         Software &amp; Marketing Résumé
@@ -631,7 +634,7 @@ export default function App() {
                   <span className="mono-label" style={{ color: 'var(--accent-soft)' }}>
                     Education &amp; Hackathons
                   </span>
-                  <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.8rem', margin: '0.4rem 0 0.45rem' }}>
+                  <h3 className="resume-degree-title">
                     {profile.education.degree}
                   </h3>
                   <p style={{ color: 'var(--ink-on-dark-muted)', margin: '0 0 0.35rem' }}>
