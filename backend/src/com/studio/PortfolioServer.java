@@ -14,15 +14,23 @@ import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.net.InetSocketAddress;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Properties;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
@@ -48,6 +56,40 @@ public class PortfolioServer {
 
     private static final AtomicInteger INQUIRY_SEQ = new AtomicInteger(1000);
     private static final Object FILE_LOCK = new Object();
+    private static final Object SOCIALS_CACHE_LOCK = new Object();
+    private static final long SOCIALS_CACHE_TTL_MS = 15L * 60L * 1000L;
+    private static volatile String cachedSocialsJson = null;
+    private static volatile long cachedSocialsAt = 0L;
+
+    private static final HttpClient HTTP_CLIENT = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(6))
+            .followRedirects(HttpClient.Redirect.NORMAL)
+            .build();
+
+    private static final Pattern OG_TITLE_PATTERN =
+            Pattern.compile("property=\"og:title\"\\s+content=\"([^\"]*)\"", Pattern.CASE_INSENSITIVE);
+    private static final Pattern OG_DESC_PATTERN =
+            Pattern.compile("property=\"og:description\"\\s+content=\"([^\"]*)\"", Pattern.CASE_INSENSITIVE);
+    private static final Pattern OG_IMAGE_PATTERN =
+            Pattern.compile("property=\"og:image\"\\s+content=\"([^\"]*)\"", Pattern.CASE_INSENSITIVE);
+    private static final Pattern IG_STATS_PATTERN =
+            Pattern.compile("([\\d.,]+[KMB]?)\\s+Followers?,\\s+([\\d.,]+[KMB]?)\\s+Following,\\s+([\\d.,]+[KMB]?)\\s+Posts?", Pattern.CASE_INSENSITIVE);
+    private static final Pattern IG_SHORTCODE_PATTERN =
+            Pattern.compile("shortcode[\"'\\\\\\s:]+([A-Za-z0-9_-]{8,14})");
+    private static final Pattern IG_EMBED_IMG_PATTERN =
+            Pattern.compile("class=\"EmbeddedMediaImage\"[^>]*src=\"([^\"]+)\"");
+    private static final Pattern YT_STATS_PATTERN =
+            Pattern.compile("\"accessibilityLabel\":\"([^\"]*subscribers?,\\s*[^\"]*videos?)\"", Pattern.CASE_INSENSITIVE);
+    private static final Pattern YT_STATS_NUM_PATTERN =
+            Pattern.compile("([\\d.,]+[KMB]?)\\s+subscribers?,\\s*([\\d.,]+[KMB]?)\\s+videos?", Pattern.CASE_INSENSITIVE);
+    private static final Pattern YT_VIDEO_ID_PATTERN =
+            Pattern.compile("\"videoId\":\"([a-zA-Z0-9_-]{11})\"");
+    private static final Pattern GH_NUM_FIELD =
+            Pattern.compile("\"(public_repos|followers|following)\"\\s*:\\s*(\\d+)");
+    private static final Pattern GH_AVATAR_PATTERN =
+            Pattern.compile("\"avatar_url\"\\s*:\\s*\"([^\"]+)\"");
+    private static final Pattern HTML_ENTITY_HEX = Pattern.compile("&#x([0-9a-fA-F]+);");
+    private static final Pattern HTML_ENTITY_DEC = Pattern.compile("&#(\\d+);");
 
     private static final Map<String, String> MIME_TYPES = Map.ofEntries(
             Map.entry(".html", "text/html; charset=utf-8"),
@@ -73,6 +115,7 @@ public class PortfolioServer {
         HttpServer server = HttpServer.create(new InetSocketAddress(port), 0);
         server.createContext("/api/health", PortfolioServer::handleHealth);
         server.createContext("/api/portfolio", PortfolioServer::handlePortfolio);
+        server.createContext("/api/socials", PortfolioServer::handleSocials);
         server.createContext("/api/contact", PortfolioServer::handleContact);
         server.createContext("/api/inquiries", PortfolioServer::handleInquiries);
         server.createContext("/", PortfolioServer::handleStatic);
@@ -143,6 +186,280 @@ public class PortfolioServer {
                 }
                 """;
         sendJson(exchange, 200, defaultPayload);
+    }
+
+    private static void handleSocials(HttpExchange exchange) throws IOException {
+        if (handleCorsPreflight(exchange)) return;
+        if (!"GET".equalsIgnoreCase(exchange.getRequestMethod())) {
+            sendJson(exchange, 405, "{\"ok\":false,\"error\":\"Method not allowed\"}");
+            return;
+        }
+
+        String query = exchange.getRequestURI().getQuery();
+        boolean forceRefresh = query != null && (query.contains("refresh=1") || query.contains("refresh=true"));
+        long now = System.currentTimeMillis();
+
+        if (!forceRefresh && cachedSocialsJson != null && (now - cachedSocialsAt) < SOCIALS_CACHE_TTL_MS) {
+            exchange.getResponseHeaders().set("Cache-Control", "public, max-age=300");
+            sendJson(exchange, 200, cachedSocialsJson);
+            return;
+        }
+
+        try (var exec = Executors.newVirtualThreadPerTaskExecutor()) {
+            CompletableFuture<String> medeologyF = CompletableFuture.supplyAsync(() -> fetchInstagramAccountJson("medeology_"), exec);
+            CompletableFuture<String> personalF = CompletableFuture.supplyAsync(() -> fetchInstagramAccountJson("omkar.mede"), exec);
+            CompletableFuture<String> youtubeF = CompletableFuture.supplyAsync(() -> fetchYouTubeAccountJson("omkarmede"), exec);
+            CompletableFuture<String> githubF = CompletableFuture.supplyAsync(() -> fetchGitHubAccountJson("omkxrrr"), exec);
+
+            Map<String, String> entries = new LinkedHashMap<>();
+            String medeology = medeologyF.join();
+            String personal = personalF.join();
+            String youtube = youtubeF.join();
+            String github = githubF.join();
+            if (medeology != null) entries.put("medeology", medeology);
+            if (personal != null) entries.put("instagram-personal", personal);
+            if (youtube != null) entries.put("youtube", youtube);
+            if (github != null) entries.put("github", github);
+
+            StringBuilder accountsJson = new StringBuilder("{");
+            boolean first = true;
+            for (var e : entries.entrySet()) {
+                if (!first) accountsJson.append(",");
+                first = false;
+                accountsJson.append("\"").append(e.getKey()).append("\":").append(e.getValue());
+            }
+            accountsJson.append("}");
+
+            String payload = "{\"ok\":true,\"updatedAt\":\"" + Instant.now() + "\",\"accounts\":" + accountsJson + "}";
+            if (!entries.isEmpty()) {
+                synchronized (SOCIALS_CACHE_LOCK) {
+                    cachedSocialsJson = payload;
+                    cachedSocialsAt = now;
+                }
+            }
+            exchange.getResponseHeaders().set("Cache-Control", forceRefresh ? "no-store" : "public, max-age=300");
+            sendJson(exchange, 200, payload);
+        }
+    }
+
+    private static String fetchRemoteText(String url) {
+        try {
+            HttpRequest req = HttpRequest.newBuilder(URI.create(url))
+                    .timeout(Duration.ofSeconds(10))
+                    .header("User-Agent", "Mozilla/5.0 (compatible; PortfolioStudioBot/1.0)")
+                    .header("Accept", "text/html,application/json;q=0.9,*/*;q=0.8")
+                    .GET()
+                    .build();
+            HttpResponse<String> resp = HTTP_CLIENT.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            return resp.statusCode() >= 200 && resp.statusCode() < 300 ? resp.body() : null;
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private static String fetchInstagramAccountJson(String username) {
+        String html = fetchRemoteText("https://www.instagram.com/" + username + "/");
+        if (html == null) return null;
+
+        String ogTitle = decodeHtmlEntities(firstGroup(OG_TITLE_PATTERN, html));
+        String ogDesc = decodeHtmlEntities(firstGroup(OG_DESC_PATTERN, html));
+        String ogImg = decodeHtmlEntities(firstGroup(OG_IMAGE_PATTERN, html)).trim();
+        Matcher m = IG_STATS_PATTERN.matcher(ogDesc);
+        if (!m.find()) return null;
+
+        String followers = m.group(1);
+        String following = m.group(2);
+        String posts = m.group(3);
+        String displayName = ogTitle.replaceFirst("\\s*\\(@[^)]+\\).*$", "").trim();
+
+        // Fetch latest 3 public posts from Instagram's official embed pages
+        List<String> shortcodes = fetchInstagramLatestShortcodes(username, 3);
+        List<String> previewObjs = new ArrayList<>();
+        if (!shortcodes.isEmpty()) {
+            try (var exec = Executors.newVirtualThreadPerTaskExecutor()) {
+                List<CompletableFuture<String>> futures = new ArrayList<>();
+                for (String sc : shortcodes) {
+                    futures.add(CompletableFuture.supplyAsync(() -> fetchInstagramPostThumb(sc), exec));
+                }
+                for (int i = 0; i < shortcodes.size(); i++) {
+                    String imgUrl = futures.get(i).join();
+                    if (imgUrl != null && !imgUrl.isEmpty()) {
+                        previewObjs.add("{\"src\":\"" + escapeJson(imgUrl) + "\",\"alt\":\"Recent Instagram post " + escapeJson(shortcodes.get(i)) + "\"}");
+                    }
+                }
+            }
+        }
+
+        StringBuilder sb = new StringBuilder("{");
+        if (!displayName.isEmpty()) {
+            sb.append("\"displayName\":\"").append(escapeJson(displayName)).append("\",");
+        }
+        if (!ogImg.isEmpty()) {
+            sb.append("\"avatarUrl\":\"").append(escapeJson(ogImg)).append("\",");
+        }
+        sb.append("\"stats\":[")
+                .append("{\"value\":\"").append(escapeJson(posts)).append("\",\"label\":\"posts\"},")
+                .append("{\"value\":\"").append(escapeJson(followers)).append("\",\"label\":\"followers\"},")
+                .append("{\"value\":\"").append(escapeJson(following)).append("\",\"label\":\"following\"}")
+                .append("]");
+        if (!previewObjs.isEmpty()) {
+            sb.append(",\"previews\":[").append(String.join(",", previewObjs)).append("]");
+        }
+        sb.append("}");
+        return sb.toString();
+    }
+
+    private static List<String> fetchInstagramLatestShortcodes(String username, int limit) {
+        String embedHtml = fetchRemoteText("https://www.instagram.com/" + username + "/embed/");
+        List<String> codes = new ArrayList<>();
+        if (embedHtml == null) return codes;
+        Matcher m = IG_SHORTCODE_PATTERN.matcher(embedHtml);
+        while (m.find() && codes.size() < limit) {
+            String sc = m.group(1);
+            if (!codes.contains(sc)) codes.add(sc);
+        }
+        return codes;
+    }
+
+    private static String fetchInstagramPostThumb(String shortcode) {
+        String postHtml = fetchRemoteText("https://www.instagram.com/p/" + shortcode + "/embed/");
+        if (postHtml == null) return null;
+        String raw = firstGroup(IG_EMBED_IMG_PATTERN, postHtml);
+        if (raw.isEmpty()) return null;
+        return decodeHtmlEntities(raw).trim();
+    }
+
+    private static String fetchYouTubeAccountJson(String handle) {
+        String html = fetchRemoteText("https://www.youtube.com/@" + handle + "/videos");
+        if (html == null) return null;
+
+        String displayName = decodeHtmlEntities(firstGroup(OG_TITLE_PATTERN, html)).trim();
+        String avatar = decodeHtmlEntities(firstGroup(OG_IMAGE_PATTERN, html)).trim();
+        String statsLabel = firstGroup(YT_STATS_PATTERN, html);
+        Matcher sm = YT_STATS_NUM_PATTERN.matcher(statsLabel);
+
+        List<String> videoIds = new ArrayList<>();
+        Matcher vm = YT_VIDEO_ID_PATTERN.matcher(html);
+        while (vm.find() && videoIds.size() < 3) {
+            String vid = vm.group(1);
+            if (!videoIds.contains(vid)) videoIds.add(vid);
+        }
+
+        List<String> parts = new ArrayList<>();
+        if (!displayName.isEmpty()) {
+            parts.add("\"displayName\":\"" + escapeJson(displayName) + "\"");
+        }
+        if (!avatar.isEmpty()) {
+            parts.add("\"avatarUrl\":\"" + escapeJson(avatar) + "\"");
+        }
+        if (sm.find()) {
+            String subs = sm.group(1);
+            String vids = sm.group(2);
+            parts.add("\"stats\":[{\"value\":\"" + escapeJson(vids) + "\",\"label\":\"videos\"},{\"value\":\"" + escapeJson(subs) + "\",\"label\":\"subscribers\"}]");
+        }
+        if (!videoIds.isEmpty()) {
+            StringBuilder previews = new StringBuilder("\"previews\":[");
+            for (int i = 0; i < videoIds.size(); i++) {
+                if (i > 0) previews.append(",");
+                String id = videoIds.get(i);
+                previews.append("{\"src\":\"https://i.ytimg.com/vi/").append(id)
+                        .append("/mqdefault.jpg\",\"fallbackSrc\":\"https://i.ytimg.com/vi/").append(id)
+                        .append("/hqdefault.jpg\",\"objectPosition\":\"center center\",\"alt\":\"Latest YouTube video ").append(id).append("\"}");
+            }
+            previews.append("]");
+            parts.add(previews.toString());
+        }
+        return parts.isEmpty() ? null : "{" + String.join(",", parts) + "}";
+    }
+
+    private static String fetchGitHubAccountJson(String username) {
+        String userBody = fetchRemoteText("https://api.github.com/users/" + username);
+        String reposBody = fetchRemoteText("https://api.github.com/users/" + username + "/repos?per_page=100&sort=pushed");
+        if (userBody == null && reposBody == null) return null;
+
+        Map<String, String> nums = new LinkedHashMap<>();
+        if (userBody != null) {
+            Matcher nm = GH_NUM_FIELD.matcher(userBody);
+            while (nm.find()) {
+                nums.put(nm.group(1), nm.group(2));
+            }
+        }
+        String avatar = userBody != null ? firstGroup(GH_AVATAR_PATTERN, userBody) : "";
+
+        int repoCount = Integer.parseInt(nums.getOrDefault("public_repos", "0"));
+        int totalStars = 0;
+        List<String> languages = new ArrayList<>();
+        List<String> repoTiles = new ArrayList<>();
+
+        if (reposBody != null) {
+            String[] chunks = reposBody.split("\\{\\s*\"id\"\\s*:");
+            int parsedCount = 0;
+            for (int i = 1; i < chunks.length; i++) {
+                String chunk = chunks[i];
+                if (!chunk.contains("\"full_name\"")) continue;
+                parsedCount++;
+                String name = firstGroup(Pattern.compile("\"name\"\\s*:\\s*\"([^\"]+)\""), chunk);
+                String lang = firstGroup(Pattern.compile("\"language\"\\s*:\\s*\"([^\"]+)\""), chunk);
+                String starsStr = firstGroup(Pattern.compile("\"stargazers_count\"\\s*:\\s*(\\d+)"), chunk);
+                int stars = starsStr.isEmpty() ? 0 : Integer.parseInt(starsStr);
+                totalStars += stars;
+                if (!lang.isEmpty() && !languages.contains(lang)) {
+                    languages.add(lang);
+                }
+                if (repoTiles.size() < 3 && !name.isEmpty()) {
+                    repoTiles.add("{\"type\":\"repo\",\"name\":\"" + escapeJson(name)
+                            + "\",\"language\":\"" + escapeJson(lang.isEmpty() ? "Code" : lang)
+                            + "\",\"stars\":" + stars + "}");
+                }
+            }
+            if (repoCount == 0 && parsedCount > 0) repoCount = parsedCount;
+        }
+        if (repoCount == 0) return null;
+
+        StringBuilder sb = new StringBuilder("{");
+        if (!avatar.isEmpty()) {
+            sb.append("\"avatarUrl\":\"").append(escapeJson(avatar)).append("\",");
+        }
+        sb.append("\"stats\":[")
+                .append("{\"value\":\"").append(repoCount).append("\",\"label\":\"repos\"},")
+                .append("{\"value\":\"").append(totalStars).append("\",\"label\":\"stars\"},")
+                .append("{\"value\":\"").append(languages.size()).append("\",\"label\":\"languages\"}")
+                .append("]");
+        if (!repoTiles.isEmpty()) {
+            sb.append(",\"previews\":[").append(String.join(",", repoTiles)).append("]");
+        }
+        sb.append("}");
+        return sb.toString();
+    }
+
+    private static String firstGroup(Pattern pattern, String input) {
+        if (input == null || input.isEmpty()) return "";
+        Matcher m = pattern.matcher(input);
+        return m.find() ? m.group(1) : "";
+    }
+
+    private static String decodeHtmlEntities(String input) {
+        if (input == null || input.isEmpty()) return "";
+        String s = input
+                .replace("&amp;", "&")
+                .replace("&quot;", "\"")
+                .replace("&#39;", "'")
+                .replace("&#064;", "@");
+        Matcher hm = HTML_ENTITY_HEX.matcher(s);
+        StringBuilder hb = new StringBuilder();
+        while (hm.find()) {
+            int cp = Integer.parseInt(hm.group(1), 16);
+            hm.appendReplacement(hb, Matcher.quoteReplacement(new String(Character.toChars(cp))));
+        }
+        hm.appendTail(hb);
+        Matcher dm = HTML_ENTITY_DEC.matcher(hb.toString());
+        StringBuilder db = new StringBuilder();
+        while (dm.find()) {
+            int cp = Integer.parseInt(dm.group(1), 10);
+            dm.appendReplacement(db, Matcher.quoteReplacement(new String(Character.toChars(cp))));
+        }
+        dm.appendTail(db);
+        return db.toString();
     }
 
     private static void handleContact(HttpExchange exchange) throws IOException {
