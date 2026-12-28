@@ -171,8 +171,8 @@ export const PORTFOLIO_DATA = {
         accent: '#0A66C2',
         avatarUrl: '/images/omkar-portrait.jpg',
         stats: [
-          { value: '8', label: 'projects' },
-          { value: '1+ yr', label: 'experience' },
+          { value: '4,310', label: 'followers' },
+          { value: '500+', label: 'connections' },
         ],
         previews: [
           { type: 'repo', name: 'Spiritech Global', language: 'Software Dev', accent: '#0A66C2' },
